@@ -147,3 +147,10 @@ ui-apps/node_modules/
 
 # Telemetry configuration (user-specific)
 ~/.n8n-mcp/
+
+# Klientu projekti - nekad git-ā (izņemot scaffold un templates)
+/Projekti/*
+!/Projekti/.gitkeep
+!/Projekti/README.md
+!/Projekti/_templates/
+!/Projekti/_templates/**

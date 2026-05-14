@@ -90,6 +90,21 @@
 
 ---
 
+## Canonical workflow archive (OPTIONAL)
+
+<!--
+Kur tiek glabāts sanitized workflow JSON archive (version-controlled)?
+Ja norādīts — posms 6/6 eksportēs sanitized JSON uz šo mapi (REDACTED credentials/webhookIds, _meta lauks).
+Ja nav — workflow JSON paliks tikai `working/drafts/workflow-final.json` audit trail. Marats tālāk pats lems par archīvu.
+
+NB: `Projekti/<slug>/delivery/` mapē JSON faili VAIRS NETIEK rakstīti — tur tikai docs (Variant 4 lēmums 2026-05-07).
+-->
+
+- **Archive ceļš:** (piem., `C:\Users\Marats\Desktop\NI_POC\platform\n8n-templates\exports\`)
+- **Naming pattern:** (sk. mērķa mapes README.md, piem., `<projekts>-<slug>.json`)
+
+---
+
 ## Atklāti jautājumi un pieņēmumi
 
 <!-- Šeit Marats var ierakstīt lietas, kas nav skaidras. Claude ASK posmā tās piesauks. -->

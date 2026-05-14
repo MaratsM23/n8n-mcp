@@ -1,6 +1,6 @@
 ---
 name: n8n-projekts
-description: Use when starting or continuing an n8n client project in this repo. Triggers on phrases like "sāc projektu", "jauns klients", "strādā pie Projekti/", "turpini projektu", "continue project", or when the user references a path under `Projekti/`. Guides Claude through 6 phases: READ spec → ASK clarifying questions → PLAN architecture → BUILD workflow → E2E TEST with real execution → DELIVER to delivery/ after manual approval.
+description: Use when starting or continuing an n8n client project in this repo. Triggers on phrases like "sāc projektu", "jauns klients", "strādā pie Projekti/", "turpini projektu", "continue project", or when the user references a path under `Projekti/`. Guides Claude through 6 phases: READ spec → ASK clarifying questions → PLAN architecture → BUILD workflow → E2E TEST with real execution → DELIVER docs + sanitized JSON to canonical archive after manual approval.
 ---
 
 # n8n-projekts skill
@@ -80,6 +80,21 @@ Pēc identifikācijas — paziņo Maratam: *"Sāku strādāt pie `Projekti/<slug
    - Ja ir errors — labo, ne tikai ignorē warnings. Warnings var komentēt, bet errors = stop.
 3. Ja vajag 2-3 iterācijas — saglabā versijas `workflow-v1.json`, `workflow-v2.json`. **Nesajauc tās** — draft vēsture ir tīšs audit trail.
 4. Credentials — nekad neiehardcode vērtības. Izmanto placeholder credentials IDs un atzīmē `notes.md`, kas jāpiegādā.
+5. **`settings.errorWorkflow` OBLIGĀTI** (ja projektam ir error handler workflow):
+   - Katram **produkcijas** workflow `settings` objektā JĀIEKĻAUJ `errorWorkflow: "<projekta-error-handler-N8N-ID>"`.
+   - **Iemesls:** N8N self-hosted Community **NEpiedāvā** instance-level Default Error Workflow (verificēts 2026-04-25). Tāpēc katrs workflow individuāli norāda savu error handler.
+   - **Izņēmumi:** error handler **pats** (piem., `ni_poc-p0.2-global-error-handler`) nelieto šo lauku — tas radītu meta-loop. Sintētiskie test workflows lieto šo lauku, lai trigger error handler testēšanas vajadzībām.
+   - **Kur atrast ID:** projekta `working/notes.md` "Deployed N8N IDs" sadaļā (piem., NI_POC P0.2 = `EG6CMdUJe87HTR2K`). Ja projektā vēl nav error handler — apturi un jautā Maratam, vai sākt ar P0.2-līdzīgu epic vispirms.
+   - **JSON piemērs:**
+     ```json
+     "settings": {
+       "errorWorkflow": "EG6CMdUJe87HTR2K",
+       "executionOrder": "v1",
+       "timezone": "Europe/Riga",
+       "saveDataErrorExecution": "all",
+       "saveDataSuccessExecution": "all"
+     }
+     ```
 
 ---
 
@@ -91,6 +106,7 @@ a. **Upload uz live n8n:**
    - Jauns projekts → `mcp__n8n-mcp__n8n_create_workflow`
    - Esošs projekts → `mcp__n8n-mcp__n8n_update_full_workflow`
    - Saņem un pieraksti workflow ID.
+   - **Pārbaude pirms upload:** vai `settings.errorWorkflow` ir iekļauts (skat. posms 4/6 punktu 5)? Ja nav un workflow ir produkcijas (ne pati error handler) — pievieno pirms upload.
 
 b. **Live validācija:** `mcp__n8n-mcp__n8n_validate_workflow` ar workflow ID. Ja fails — labo un atgriezies pie 4. posma.
 
@@ -119,7 +135,16 @@ e. **Fiksē `working/notes.md`:** execution ID, start/end timestamps, input data
 
 **Darbības:**
 
-1. **Kopē workflow:** eksportē tīro workflow JSON (no n8n vai no jaunākā draft) uz `Projekti/<slug>/delivery/workflow.json`.
+1. **Eksportē sanitized workflow JSON uz canonical archive:**
+   - Konsultē `spec/brief.md` lauku **Canonical workflow archive → Archive ceļš**.
+   - Ja norādīts — eksportē sanitized JSON tur (per workflow file). Sanitization obligāta:
+     - Aizstāj credentials `id` lauku uz `"REDACTED_CREDENTIAL_ID"`
+     - Aizstāj `webhookId` uz `"REDACTED_WEBHOOK_ID"`
+     - Dzēš `versionId` un `meta.instanceId` laukus
+     - Pievieno `_meta` lauku ar `exported_at` (YYYY-MM-DD), `workflow_id`, `workflow_name`, `live_state` (`active=true/false`), `source`
+     - Naming: sk. mērķa mapes README.md (piem., `<projekts>-<slug>.json`)
+   - Ja brief.md lauka nav — saglabā `working/drafts/workflow-final.json` (audit trail). Paziņo Maratam, lai tas tālāk lemj par archīva mērķi.
+   - **NEraksti `Projekti/<slug>/delivery/workflow.json`** — `delivery/` mapē tikai docs (Variant 4 lēmums 2026-05-07; iemesls: dual-source-of-truth drift starp build snapshots un live N8N). Workflow JSON dzīvo TIKAI canonical archive (version-controlled) + live N8N (runtime).
 2. **Aizpildi 4 docs** no `Projekti/_templates/delivery/`:
    - `README.md` — tehniskais
    - `CHANGELOG.md` — versija 1.0.0 ar šodienas datumu, execution ID, Marata apstiprinājuma datumu
@@ -140,6 +165,7 @@ e. **Fiksē `working/notes.md`:** execution ID, start/end timestamps, input data
 - **Nekad** nemini credentials vērtības — prasa.
 - **Vienmēr** izmanto `mcp__n8n-mcp__*` rīkus node shēmām un validācijai. Nekādu hardcode JSON no galvas (skat. global memory `feedback_use_mcp_tools.md`).
 - **Vienmēr** fiksē `working/notes.md` — Q&A, arhitektūras izvēles, execution IDs. Bez notes.md nav audit trail.
+- **Vienmēr** iekļauj `settings.errorWorkflow` produkcijas workflow JSON (kad projektam ir error handler) — skat. posms 4/6 punktu 5. N8N self-hosted Community nav globāls Default; per-workflow obligāts.
 - **Nekad** nepieskaries `_templates/` mapei no klienta projekta — tā ir tikai paraugs.
 - **Nekad** neiekļauj EmemAI / e-rēķinu virzienu (deprecated 2026-03-17 global memorijā).
 

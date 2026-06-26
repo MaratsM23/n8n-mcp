@@ -184,6 +184,14 @@ The MCP server exposes tools in several categories:
 - Database rebuilds can take 2-3 minutes due to n8n package size
 - Always validate workflows before deployment to n8n
 
+### n8n REST API Deployment Gotchas
+- `active` is read-only in PUT payload — always remove it before sending
+- `settings` rejects unknown properties (e.g., `availableInMCP`, `binaryMode`) — strip non-standard fields
+- Cannot activate workflows missing required credentials — deploy while deactivated, user adds credentials in UI, then activate via `POST .../activate`
+- Deactivate active workflows first (`POST .../deactivate`) before PUT updates, otherwise credential validation blocks the request
+- `n8n-nodes-base.sendEmail` is deprecated/unrecognized — use `n8n-nodes-base.gmail` (v2) instead
+- On Windows, curl to n8n API needs `--ssl-no-revoke` flag to avoid `CRYPT_E_NO_REVOCATION_CHECK` errors
+
 ### Performance Considerations
 - Use `get_node_essentials()` instead of `get_node_info()` for faster responses
 - Batch validation operations when possible
